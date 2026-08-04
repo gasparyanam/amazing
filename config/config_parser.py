@@ -41,6 +41,7 @@ class DisplayMode(str, Enum):
 
 
 class Config(BaseModel):
+    """Pydantic model representing the maze configuration."""
     width: int = Field(..., ge=1)
     height: int = Field(..., ge=1)
     entry: tuple[int, int] = Field(...)
@@ -133,6 +134,18 @@ class Config(BaseModel):
 
 
 def parce_lines(filename: IO[str]) -> list["Line"]:
+    """Parse configuration lines from a file object.
+
+    Args:
+        filename (IO[str]): A file object open for reading.
+
+    Returns:
+        list[Line]: A list of valid configuration lines.
+
+    Raises:
+        LineFormatError: If a line is improperly formatted.
+        ConfigFormatError: If an unknown key is provided.
+    """
     raw_lines = [
         line.strip()
         for line in filename.readlines()
@@ -156,6 +169,17 @@ def parce_lines(filename: IO[str]) -> list["Line"]:
 
 
 def get_init(lines: list[Any]) -> dict[Any, Any]:
+    """Convert parsed lines into an initialization dictionary.
+
+    Args:
+        lines (list[Any]): List of parsed Line objects.
+
+    Returns:
+        dict[Any, Any]: Dictionary mapping config fields to values.
+
+    Raises:
+        ConfigFormatError: If a configuration key is repeated.
+    """
     res: dict[Any, Any] = {field.name: None for field in ConfigFields}
     for line in lines:
         if res[line.field.name] is not None:
@@ -168,6 +192,14 @@ def get_init(lines: list[Any]) -> dict[Any, Any]:
 
 
 def parse(config_file: str) -> Config | None:
+    """Parse a configuration file and return a Config object.
+
+    Args:
+        config_file (str): Path to the configuration file.
+
+    Returns:
+        Config | None: Parsed Config object, or None if errors occur.
+    """
     try:
         with open(config_file, "r", encoding="utf-8") as handle:
             lines = parce_lines(handle)

@@ -16,11 +16,13 @@ import sys
 
 
 class Algorithm(str, Enum):
+    """Enumeration of supported maze generation algorithms."""
     dfs = "DFS"
     prim = "PRIM"
 
 
 class MazeConfig(BaseModel):
+    """Pydantic model for maze configuration and validation."""
     width_p: int = Field(ge=2)
     height_p: int = Field(ge=2)
     entry_p: tuple[int, int]
@@ -32,6 +34,14 @@ class MazeConfig(BaseModel):
 
     @model_validator(mode='after')
     def check_bounds(self) -> 'MazeConfig':
+        """Ensure entry and exit coordinates are within bounds.
+
+        Returns:
+            MazeConfig: The validated configuration object.
+        
+        Raises:
+            ValueError: If entry or exit coordinates are outside maze bounds.
+        """
         if not (0 <= self.entry_p[0] < self.width_p and
                 0 <= self.entry_p[1] < self.height_p):
             raise ValueError("Entry is outside maze bounds")
@@ -42,7 +52,14 @@ class MazeConfig(BaseModel):
 
 
 class Cell:
+    """Represents a single cell within the maze."""
     def __init__(self, i: int, j: int) -> None:
+        """Initialize a new maze cell.
+
+        Args:
+            i (int): The row index of the cell.
+            j (int): The column index of the cell.
+        """
         self.bords: list[str] = ['1', '1', '1', '1']
         self.i = i
         self.j = j
@@ -53,6 +70,7 @@ class Cell:
 
 
 class MazeGenerator():
+    """Main class for maze generation using configurable algorithms."""
     def __init__(
         self,
         width: int,
@@ -64,6 +82,18 @@ class MazeGenerator():
         seed: Optional[str] = None,
         algorithm: str = Algorithm.dfs 
     ) -> None:
+        """Initialize the maze generator.
+
+        Args:
+            width (int): Width of the maze.
+            height (int): Height of the maze.
+            entry (tuple[int, int]): Coordinates of the entry.
+            exit (tuple[int, int]): Coordinates of the exit.
+            output_file (str): Output file name for the maze.
+            perfect (bool): Whether the maze is perfect (single path).
+            seed (Optional[str]): Random seed for reproducibility.
+            algorithm (str): Algorithm to use ("dfs" or "prim").
+        """
 
         self.pattern: list[list[int]] = [
                 [1, 0, 0, 0, 1, 1, 1],
@@ -136,6 +166,14 @@ class MazeGenerator():
         self.solution: dict[tuple[Any], tuple[Any]] | None = dict()
 
     def _get_neighbours(self, coordinats: tuple[int, int]) -> list[Cell]:
+        """Get unvisited neighbors for a given cell coordinate.
+
+        Args:
+            coordinats (tuple[int, int]): The (i, j) coordinates of the cell.
+
+        Returns:
+            list[Cell]: A list of valid unvisited neighboring cells.
+        """
         i, j = coordinats
         neighbours = []
         directions = [(0, 1), (1, 0), (0, -1), (-1, 0)]
@@ -148,6 +186,12 @@ class MazeGenerator():
         return neighbours
 
     def _break_wall(self, current_dir: Cell, neighbour: Cell) -> None:
+        """Break the wall between two adjacent cells.
+
+        Args:
+            current_dir (Cell): The current cell.
+            neighbour (Cell): The neighboring cell.
+        """
         if current_dir.i > neighbour.i:
             current_dir.bords[3] = '0'
             neighbour.bords[1] = '0'
@@ -162,9 +206,19 @@ class MazeGenerator():
             neighbour.bords[0] = '0'
 
     def _is_inside(self, i: int, j: int) -> bool:
+        """Check if given coordinates are within the maze bounds.
+
+        Args:
+            i (int): Row index.
+            j (int): Column index.
+
+        Returns:
+            bool: True if inside bounds, False otherwise.
+        """
         return 0 <= i < self.height and 0 <= j < self.width
 
     def prim(self) -> None:
+        """Generate the maze using Prim\'s algorithm."""
         start: Cell = self.cells[self.entry[1]][self.entry[0]]
         start.is_visited = True
         neighbours: list[Cell] = self._get_neighbours((start.i, start.j))
@@ -193,6 +247,7 @@ class MazeGenerator():
                         neighbours.append(new)
 
     def dfs(self) -> None:
+        """Generate the maze using Depth-First Search algorithm."""
         x = self.entry[1]
         y = self.entry[0]
         start = self.cells[x][y]
@@ -212,6 +267,11 @@ class MazeGenerator():
                 stack.pop()
 
     def add_pattern(self) -> set[tuple[int, int]]:
+        """Embed the visual \'42\' pattern in the center of the maze.
+
+        Returns:
+            set[tuple[int, int]]: A set of coordinates occupied by the pattern.
+        """
         patt: set[tuple[int, int]] = set()
         start: tuple[int, int] = (self.center_coordinats[0] - 3,
                                   self.center_coordinats[1] - 3)
@@ -225,6 +285,7 @@ class MazeGenerator():
         return patt
 
     def get_maze(self) -> None:
+        """Write the generated maze structure and solution to the output file."""
         with open(self.output_file, "w", encoding="utf-8") as mz:
             for i in range(self.height):
                 for j in range(self.width):
@@ -238,9 +299,26 @@ class MazeGenerator():
             mz.write(f"{self.maze_solver()}\n")
 
     def _open_wall_count(self, cell: Cell) -> int:
+        """Count the number of open walls in a cell.
+
+        Args:
+            cell (Cell): The cell to evaluate.
+
+        Returns:
+            int: Number of open walls (0-4).
+        """
         return cell.bords.count('0')
 
     def _wall_index_to(self, cell: Cell, neighbour: Cell) -> int:
+        """Determine the wall index from one cell to its neighbor.
+
+        Args:
+            cell (Cell): The source cell.
+            neighbour (Cell): The target neighbor cell.
+
+        Returns:
+            int: The index of the wall (0: West, 1: South, 2: East, 3: North).
+        """
         if cell.i > neighbour.i:
             return 3  # North
         if cell.i < neighbour.i:
@@ -250,6 +328,14 @@ class MazeGenerator():
         return 2  # East
 
     def _get_closed_neighbours(self, cell: Cell) -> list[Cell]:
+        """Get all adjacent cells that are separated by a closed wall.
+
+        Args:
+            cell (Cell): The source cell.
+
+        Returns:
+            list[Cell]: A list of adjacent cells with a wall in between.
+        """
         neighbours: list[Cell] = []
         directions = [(0, 1), (1, 0), (0, -1), (-1, 0)]
         for dir_i, dir_j in directions:
@@ -263,6 +349,15 @@ class MazeGenerator():
         return neighbours
 
     def _window_fully_open(self, wi: int, wj: int) -> bool:
+        """Check if a 2x3 or 3x2 window is fully open (forming a wide corridor).
+
+        Args:
+            wi (int): Row index of the window.
+            wj (int): Column index of the window.
+
+        Returns:
+            bool: True if fully open, False otherwise.
+        """
         for i in range(wi, wi + 2):
             for j in range(wj, wj + 3):
                 if self.cells[i][j].bords[1] != '0':  # South
@@ -274,6 +369,11 @@ class MazeGenerator():
         return True
 
     def _creates_open_window(self) -> bool:
+        """Check if the maze contains any 3x3 open spaces.
+
+        Returns:
+            bool: True if an open window is detected, False otherwise.
+        """
         for wi in range(self.height - 2):
             for wj in range(self.width - 2):
                 if self._window_fully_open(wi, wj):
@@ -281,6 +381,15 @@ class MazeGenerator():
         return False
 
     def _try_break(self, cell: Cell, neighbour: Cell) -> bool:
+        """Try breaking a wall between two cells without creating large open spaces.
+
+        Args:
+            cell (Cell): The first cell.
+            neighbour (Cell): The second cell.
+
+        Returns:
+            bool: True if successful, False if the break was reverted.
+        """
         cell_before = cell.bords.copy()
         neighbour_before = neighbour.bords.copy()
         self._break_wall(cell, neighbour)
@@ -291,6 +400,14 @@ class MazeGenerator():
         return True
 
     def _connect_to_random_neighbour(self, cell: Cell) -> bool:
+        """Attempt to connect a cell to a random adjacent closed neighbor.
+
+        Args:
+            cell (Cell): The cell to connect.
+
+        Returns:
+            bool: True if successfully connected, False otherwise.
+        """
         candidates = self._get_closed_neighbours(cell)
         while candidates:
             neighbour = candidates.pop(randint(0, len(candidates) - 1))
@@ -299,6 +416,7 @@ class MazeGenerator():
         return False
 
     def advanced_break(self) -> None:
+        """Create braided paths by breaking walls to remove dead ends."""
         routes_added = 0
         dead_end_budget = 0
 
@@ -337,6 +455,11 @@ class MazeGenerator():
                 routes_added += 1
 
     def maze_solver(self) -> str:
+        """Solve the maze using Breadth-First Search.
+
+        Returns:
+            str: The shortest path string composed of N, S, E, W.
+        """
         start_i, start_j = self.entry[1], self.entry[0]
         exit_i, exit_j = self.exit[1], self.exit[0]
 
