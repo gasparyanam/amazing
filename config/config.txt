@@ -1,9 +1,9 @@
 # Default configuration for A-Maze-ing
 WIDTH=21
 HEIGHT=21
-ENTRY=0,0
-EXIT=10,14
+ENTRY=1,1
+EXIT=20,20
 OUTPUT_FILE=maze.txt
-PERFECT=False
+PERFECT=True
 SEED=None
 ALGORITHM=DFS

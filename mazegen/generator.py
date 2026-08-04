@@ -1,10 +1,19 @@
+"""
+Module containing the core maze generation logic.
+
+This module implements the MazeGenerator class which can generate
+perfect or braided mazes using DFS or Prim's algorithm.
+"""
+
 from typing import Any, Optional
+
 from enum import Enum
 from random import randint, choice
 from random import seed as seedok
 from pydantic import BaseModel, Field, model_validator
 from collections import deque
 import sys
+
 
 class Algorithm(str, Enum):
     dfs = "DFS"
@@ -91,13 +100,15 @@ class MazeGenerator():
                       for i in range(self.height)]
         self.cells[self.entry[1]][self.entry[0]].entry = True
         self.cells[self.exit[1]][self.exit[0]].exit = True
+        self.center_coordinats: tuple[int, int]
 
         if self.width % 2 == 0:
-            self.center_coordinats: tuple[int, int] = (self.height // 2,
-                                                       self.width // 2 - 1)
+            self.center_coordinats = (self.height // 2,
+                                      self.width // 2 - 1)
         else:
-            self.center_coordinats: tuple[int, int] = (self.height // 2,
-                                                       self.width // 2)
+            self.center_coordinats = (self.height // 2,
+                                      self.width // 2)
+
         if self.height >= 6 and self.width >= 8:
             self.pattern_coordinats = self.add_pattern()
             is_on_patter: bool = False

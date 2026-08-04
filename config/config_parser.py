@@ -1,3 +1,10 @@
+"""
+Module for parsing maze configuration files.
+
+This module provides data models and functions to read, validate,
+and parse the configuration settings required for maze generation.
+"""
+
 from enum import Enum
 from typing import Any, IO, Optional, Tuple
 
