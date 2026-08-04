@@ -36,12 +36,12 @@ def main() -> None:
         try:
             config = parse(sys.argv[1])
         except Exception as e:
-            print(f"[CONFIG ERROR] {e}")
-            print("The program closes outside of time.")
+            print(f"[CONFIG ERROR] {e}", file=sys.stderr)
+            print("The program closes outside of time.", file=sys.stderr)
             sys.exit(1)
 
         if config is None:
-            print("[CONFIG ERROR] Config is None")
+            print("[CONFIG ERROR] Config is None", file=sys.stderr)
             sys.exit(1)
 
         maze = MazeGenerator(
@@ -55,7 +55,7 @@ def main() -> None:
                 output_file=config.output_file
             )
 
-        path_str = maze.maze_solver()  # Ваш BFS
+        path_str = maze.maze_solver()
         return maze, path_str
 
     path_str = maze.maze_solver()
@@ -65,17 +65,14 @@ def main() -> None:
     viewer.draw()
 
     while True:
-        # sys.stdin.seek(0)
-        # Отрисовываем лабиринт в терминале
         viewer.draw()
 
-        # Выводим текстовое меню
         print("\n=== A-Maze-ing ===")
         print("1. Re-generate a new maze")
         print("2. Show / Hide the shortest path")
         print("3. Rotate the wall colours")
         print("4. Quit")
-        choice = input("Choice? (1-4): ").strip()
+        choice = input("Choice (1-4): ").strip()
 
         if choice == "1":
             os.system("clear")

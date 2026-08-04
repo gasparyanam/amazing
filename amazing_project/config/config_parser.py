@@ -36,9 +36,9 @@ class DisplayMode(str, Enum):
 class Config(BaseModel):
     width: int = Field(..., ge=1)
     height: int = Field(..., ge=1)
-    entry: Tuple[int, int]
-    exit: Tuple[int, int]
-    output_file: str = Field(..., min_length=1)
+    entry: tuple[int, int] = Field(...)
+    exit: tuple[int, int] = Field(...)
+    output_file: str = Field(min_length=1)
     perfect: bool
     seed: Optional[str] = Field(default=None)
     algorithm: str = Field(default="dfs")

@@ -4,7 +4,7 @@ from random import randint, choice
 from random import seed as seedok
 from pydantic import BaseModel, Field, model_validator
 from collections import deque
-
+import sys
 
 class Algorithm(str, Enum):
     dfs = "DFS"
@@ -98,12 +98,18 @@ class MazeGenerator():
         else:
             self.center_coordinats: tuple[int, int] = (self.height // 2,
                                                        self.width // 2)
-        if self.height > 6 and self.width > 8:
+        if self.height >= 6 and self.width >= 8:
             self.pattern_coordinats = self.add_pattern()
+            is_on_patter: bool = False
+            if ((self.entry[1], self.entry[0]) in self.pattern_coordinats):
+                print("Entry is on pattern 42!", file=sys.stderr)
+                is_on_patter = True
+            if ((self.exit[1], self.exit[0]) in self.pattern_coordinats):
+                print("Exit is on pattern 42!", file=sys.stderr)
+                is_on_patter = True
+            if is_on_patter:
+                sys.exit(1)
 
-            if self.entry in self.pattern_coordinats or \
-               self.exit in self.pattern_coordinats:
-                raise RuntimeError("Hop hop")
         else:
             print("Pattern 42 didn't fit into the maze.")
 
